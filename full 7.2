@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redux Toolkit Shopping Cart</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@reduxjs/toolkit@2.2.3/dist/redux-toolkit.umd.js" crossorigin></script>
+  <script src="https://unpkg.com/react-redux@9.1.0/dist/react-redux.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { font-family: Arial; background: #f8f8f8; text-align: center; margin: 0; padding: 0; }
+    h1 { background: #333; color: #fff; padding: 15px; margin: 0; }
+    .container { padding: 20px; }
+    .products, .cart { margin: 20px auto; max-width: 800px; background: #fff; padding: 20px; border-radius: 8px; }
+    .product-card { border: 1px solid #ccc; border-radius: 6px; padding: 10px; margin: 10px; width: 180px; display: inline-block; vertical-align: top; }
+    button { margin: 3px; padding: 5px 10px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border-bottom: 1px solid #ddd; padding: 10px; }
+    th { background: #f1f1f1; }
+  </style>
+</head>
+<body>
+  <h1>Redux Toolkit Shopping Cart</h1>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { React, ReactDOM } = window;
+    const { useState, useEffect } = React;
+    const { configureStore, createSlice } = window.RTK;
+    const { Provider, useSelector, useDispatch } = window.ReactRedux;
+
+    const cartSlice = createSlice({
+      name: 'cart',
+      initialState: { items: [] },
+      reducers: {
+        addToCart: (state, action) => {
+          const item = action.payload;
+          const existing = state.items.find(i => i.id === item.id);
+          if (existing) existing.quantity += 1;
+          else state.items.push({ ...item, quantity: 1 });
+        },
+        removeFromCart: (state, action) => {
+          state.items = state.items.filter(i => i.id !== action.payload);
+        },
+        increaseQuantity: (state, action) => {
+          const item = state.items.find(i => i.id === action.payload);
+          if (item) item.quantity += 1;
+        },
+        decreaseQuantity: (state, action) => {
+          const item = state.items.find(i => i.id === action.payload);
+          if (item && item.quantity > 1) item.quantity -= 1;
+        },
+        clearCart: (state) => { state.items = []; }
+      }
+    });
+
+    const { addToCart, removeFromCart, increaseQuantity, decreaseQuantity, clearCart } = cartSlice.actions;
+    const store = configureStore({ reducer: { cart: cartSlice.reducer } });
+
+    const ProductList = () => {
+      const dispatch = useDispatch();
+      const products = [
+        { id: 1, name: 'Laptop', price: 999 },
+        { id: 2, name: 'Headphones', price: 199 },
+        { id: 3, name: 'Keyboard', price: 89 },
+        { id: 4, name: 'Mouse', price: 49 }
+      ];
+      return (
+        <div className="products">
+          <h2>Products</h2>
+          {products.map(p => (
+            <div className="product-card" key={p.id}>
+              <h4>{p.name}</h4>
+              <p>${p.price}</p>
+              <button onClick={() => dispatch(addToCart(p))}>Add to Cart</button>
+            </div>
+          ))}
+        </div>
+      );
+    };
+
+    const Cart = () => {
+      const items = useSelector(state => state.cart.items);
+      const dispatch = useDispatch();
+      const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+
+      return (
+        <div className="cart">
+          <h2>Shopping Cart</h2>
+          {items.length === 0 ? <p>Your cart is empty.</p> : (
+            <>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Price</th>
+                    <th>Quantity</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map(i => (
+                    <tr key={i.id}>
+                      <td>{i.name}</td>
+                      <td>${i.price}</td>
+                      <td>{i.quantity}</td>
+                      <td>
+                        <button onClick={() => dispatch(increaseQuantity(i.id))}>+</button>
+                        <button onClick={() => dispatch(decreaseQuantity(i.id))}>-</button>
+                        <button onClick={() => dispatch(removeFromCart(i.id))}>Remove</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <h3>Total: ${total}</h3>
+              <button onClick={() => dispatch(clearCart())}>Clear Cart</button>
+            </>
+          )}
+        </div>
+      );
+    };
+
+    const App = () => (
+      <div className="container">
+        <ProductList />
+        <Cart />
+      </div>
+    );
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(
+      <Provider store={store}>
+        <App />
+      </Provider>
+    );
+  </script>
+</body>
+</html>
